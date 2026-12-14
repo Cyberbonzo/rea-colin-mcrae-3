@@ -295,7 +295,7 @@ fn install_xidi_over(
 /// never installed: the system's own Direct3D is the right one there.
 /// DXVK `x32/d3d9.dll` digests earlier releases (0.1.0-0.5.2, DXVK 3.1.1)
 /// installed before the ledger existed, so pre-ledger runtimes upgrade to
-/// DXVK 3.2 or take DXVK out cleanly.
+/// the bundled DXVK or take DXVK out cleanly.
 const EARLIER_DXVK: [&str; 1] =
     ["265888c31ca78dffa290c39cb7e50bfb02762590e41927906e46fb32f01497fa"];
 

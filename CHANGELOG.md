@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- Updated bundled Linux DXVK (`x32/d3d9.dll`) from `v3.2` to `v3.2.1`, a bugfix release (a Direct3D 9 regression fix among others) ([#6](https://github.com/akitaonrails/rea-colin-mcrae-3/issues/6)).
+
 ## [0.5.4] - 2026-12-06
 
 ### Changed
