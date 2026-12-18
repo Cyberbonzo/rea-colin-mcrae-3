@@ -5,7 +5,8 @@
 ### Added
 
 - An optional [racing line experiment](extras/ideal-line/README.md) for
-  contributors. The generator runs locally on the player's tracks. The
+  contributors, with spaced chevrons and four speed-dependent colours.
+  The generator runs locally on the player's tracks. The
   add-on stays outside the standard launcher packages.
 
 ## [0.5.5] - 2026-12-14

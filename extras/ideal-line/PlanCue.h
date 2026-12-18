@@ -38,7 +38,9 @@ static float plannedCue(const P *route, int n, int at, int head, float speed,
       return -6.f;
     if (margin < -1.f)
       return -2.f;
-    return 2.f;
+    // Moderate deceleration uses orange. Reserve red for harder braking
+    // or entry above the braking envelope.
+    return force < -.4f * braking || margin > 3.5f ? 2.f : 0.f;
   }
   if (soon < -2.f && margin >= -1.f)
     return -2.f;

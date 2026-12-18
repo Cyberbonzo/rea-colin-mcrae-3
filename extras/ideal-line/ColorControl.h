@@ -70,42 +70,32 @@ struct ArrowColor {
   int state = 0, pending = 0;
   float elapsed = 0, level = 0;
   static int band(float delta) {
-    return delta > .5f ? 2 : delta > -4.f ? 1 : 0;
+    return delta > .5f ? 3 : delta > -1.5f ? 2 : delta > -4.f ? 1 : 0;
   }
   uint32_t update(float delta, float dt, unsigned int frame) {
-    if (frame != stamp) {
+    const int next = band(delta);
+    if (stamp != frame) {
       if (!stamp || frame != stamp + 1) {
-        state = pending = band(delta);
+        state = pending = next;
         level = float(state);
         elapsed = 0;
       } else if (dt > 0) {
-        // Separate engage/release thresholds. Keep urgent brake warnings fast,
-        // require longer confirmation before showing green again.
-        int next = state;
-        if (delta > .5f)
-          next = 2;
-        else if (state == 2 && delta < -1.4f)
-          next = 1;
-        else if (state == 1 && delta < -5.2f)
-          next = 0;
-        else if (state == 0 && delta > -3.4f)
-          next = 1;
         if (next != pending || next == state) {
           pending = next;
           elapsed = 0;
         }
         if (next != state) {
           elapsed += dt;
-          float hold = next == 2      ? (delta > 2.f ? .0f : .065f)
-                       : next > state ? .075f
-                       : next == 1    ? .13f
-                                      : .19f;
+          const float hold = next == 3      ? .05f
+                             : next > state ? .075f
+                             : next == 0    ? .19f
+                                            : .13f;
           if (elapsed >= hold) {
             state = next;
             elapsed = 0;
           }
         }
-        float step = dt * (state == 2 ? 12.f : 7.f);
+        const float step = dt * (state == 3 ? 18.f : 10.f);
         level += std::clamp(state - level, -step, step);
       }
       stamp = frame;
@@ -113,8 +103,8 @@ struct ArrowColor {
     return palette(level);
   }
   static uint32_t palette(float level) {
-    const int colors[] = {0x38f580, 0xffcf26, 0xff4031};
-    int i = level >= 1.f;
+    constexpr int colors[] = {0x00b7ff, 0xffdc00, 0xff8000, 0xff220c};
+    int i = std::min(2, int(level));
     float w = level - i;
     w = w * w * (3.f - 2.f * w);
     uint32_t c = 0;

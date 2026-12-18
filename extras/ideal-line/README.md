@@ -1,8 +1,9 @@
 # Optional racing line for single-player stages
 
 This developer preview adds driving advice to the road. It leaves the controls,
-physics, records and save file alone. Green suggests acceleration, yellow
-suggests lifting or preparing for a turn and red suggests braking. The
+physics, records and save file alone. Blue suggests acceleration, yellow
+suggests easing off, orange signals moderate braking and red signals hard
+braking. The
 estimates assume a Focus WRC and typical grip for each surface. Weather, tyres
 and damage can change how much room you need.
 
@@ -73,7 +74,10 @@ slope and cornering load. Each record stores four little-endian floats
 A companion bank file stores two lateral height offsets for the arrow wings.
 
 The 32-bit Direct3D 9 module draws in EndScene, saves and restores device
-state and smooths colour transitions. It uses the stage ID, car position and
+state and smooths colour transitions. The spaced chevrons are fixed to the
+route at roughly 3.75 m intervals. Each uses 15 samples to follow slopes
+and camber. The same marker keeps its colour history across the lap seam.
+No online times or personal records are required. It uses the stage ID, car position and
 camera matrices for this build. It assumes one player and a single viewport.
 The public generator computes every route from scratch. It needs more driving
 tests, especially at bridges, in bad weather and around super special crossings.

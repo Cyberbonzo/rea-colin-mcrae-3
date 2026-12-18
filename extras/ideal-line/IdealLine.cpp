@@ -2,6 +2,7 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include "ColorControl.h"
+#include "Chevron.h"
 #include "PlanCue.h"
 #include "StageRules.h"
 #include <algorithm>
@@ -27,7 +28,7 @@ static wchar_t root[MAX_PATH];
 static char stage[9];
 static bool enabled = true, held = false;
 static LineMotion motion;
-static ArrowColor arrows[2668];
+static ArrowColor arrows[guide::slots];
 static unsigned int frame = 1;
 struct Point {
   float x, y, z, limit;
@@ -168,43 +169,35 @@ static void build(const D3DVIEWPORT9 &vp, bool paused) {
   nearby = closest;
   if (!enabled)
     return;
-  // A point anchored every 75 cm. Each arrow has two wings, taper and a small
-  // gap.
-  for (int i = closest + 4; i < std::min(count - 2, closest + 140); i++) {
-    int part = i % 6;
-    if (part >= 5)
+  // Give each marker one colour and one history, including over the lap seam.
+  const int total = guide::markers(actual);
+  const int first = closest * total / actual;
+  for (int k = first; k <= first + 30; k++) {
+    if (!rules.loop && k >= total)
+      break;
+    const int head = guide::station(k, actual, total);
+    const float ahead = .75f * (head - closest);
+    if (ahead <= 3.f || ahead >= 103.f || head + 3 >= count)
       continue;
-    float ahead = (i - closest) * .75f;
-    const int head = std::min(count - 1, i - part + 3);
-    float delta = plannedCue(line, count, closest, head, speed, rules.brake);
-    DWORD rgb = arrows[i / 6].update(delta, motion.dt, frame);
-    float fade = std::clamp((103.f - ahead) / 34.f, 0.f, 1.f) *
-                 std::clamp((ahead - 3.f) / 3.f, 0.f, 1.f);
-    DWORD color = rgb | (DWORD(193 * fade) << 24);
-    auto vertex = [&](int j, float side, int step) {
-      auto p = line[j];
-      float dx = line[j + 1].x - line[j - 1].x,
-            dz = line[j + 1].z - line[j - 1].z;
-      float len = sqrtf(dx * dx + dz * dz);
-      if (!(len > .01f))
-        return V{};
-      dx /= len;
-      dz /= len;
-      float width = side * (step >= 4 ? .54f : .46f);
-      float arrow = side == 0 ? .46f : 0;
-      p.x += dx * arrow - dz * width;
-      p.z += dz * arrow + dx * width;
-      if (side != 0)
-        p.y += (side < 0 ? bank[j].left : bank[j].right) * (fabsf(width) * 2.f);
-      p.y += arrow * (line[j + 1].y - line[j - 1].y) / 1.5f;
-      return project(p, vp, color);
-    };
-    V a = vertex(i, 0, part), b = vertex(i + 1, 0, part + 1);
-    for (int s : {-1, 1}) {
-      V c = vertex(i, float(s), part), d = vertex(i + 1, float(s), part + 1);
-      tri(a, c, b);
-      tri(b, c, d);
-    }
+    Point road[3][5]{};
+    if (!guide::geometry(line, bank, count, head, road))
+      continue;
+    const float delta =
+        plannedCue(line, count, closest, head, speed, rules.brake);
+    const DWORD rgb = arrows[k % total].update(delta, motion.dt, frame);
+    const float fade = std::clamp((103.f - ahead) / 34.f, 0.f, 1.f) *
+                       std::clamp((ahead - 3.f) / 3.f, 0.f, 1.f);
+    const DWORD color = rgb | (DWORD(218 * fade) << 24);
+    V grid[3][5];
+    for (int row = 0; row < 3; row++)
+      for (int col = 0; col < 5; col++)
+        grid[row][col] = project(road[row][col], vp, color);
+    for (int row = 0; row < 2; row++)
+      for (int col = 0; col < 4; col++) {
+        const auto *a = grid[row] + col, *b = grid[row + 1] + col;
+        tri(a[0], a[1], b[0]);
+        tri(b[0], a[1], b[1]);
+      }
   }
 }
 static void drawMenu(Dev *d, D3DVIEWPORT9 vp) {

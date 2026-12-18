@@ -611,3 +611,11 @@ guard and runtime marker check, corrects the sign of the left wing height
 and stores preferences under Lines. A full in-game pass with that build
 is still needed. The checks above do not establish lap times or visual
 quality on every course.
+
+The spaced chevron revision passed the four-colour and geometry checks
+on 126 locally generated routes. A 21-second drive in the local Spain SS1
+build showed blue guidance on straights, a braking zone before the hairpin
+and a return to blue on exit. The pause control hid and restored the arrows.
+The profile checksum matched the pre-test snapshot. The public module was
+compiled and exercised offline with the same route tests. Other stages have
+not been driven individually with this revision.

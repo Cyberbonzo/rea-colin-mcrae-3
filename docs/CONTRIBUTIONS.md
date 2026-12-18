@@ -63,8 +63,9 @@ Status: needs verification with the public build before posting.
 > The optional racing line overlay supports the DRM-free 1.1 variant B
 > executable in the launcher's private runtime. Generate the routes from
 > your own tracks first. In a single-player stage, pause and press Y on
-> the first Xbox controller or F6 to switch the line on or off. Green
-> suggests accelerating, yellow signals caution and red suggests braking.
+> the first Xbox controller or F6 to switch the line on or off. Blue
+> suggests accelerating, yellow signals caution, orange indicates moderate
+> braking and red indicates hard braking.
 
 Evidence: [runtime notes](RUNTIME_NOTES.md#optional-racing-line-prototype)
 and [build instructions](../extras/ideal-line/README.md).
