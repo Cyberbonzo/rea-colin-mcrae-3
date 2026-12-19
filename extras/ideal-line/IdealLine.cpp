@@ -20,8 +20,9 @@ struct Bank {
   float left, right;
 };
 static Bank bank[16000];
-static IDirect3DTexture9 *label;
 using Dev = IDirect3DDevice9;
+static IDirect3DTexture9 *label;
+static Dev *labelDev;
 using End = HRESULT(WINAPI *)(Dev *);
 static End finish;
 static wchar_t root[MAX_PATH];
@@ -52,9 +53,10 @@ static bool preference() {
   return c != '0';
 }
 static void savePreference() {
-  wchar_t path[MAX_PATH], tmp[MAX_PATH];
+  wchar_t dir[MAX_PATH], path[MAX_PATH], tmp[MAX_PATH];
+  swprintf(dir, MAX_PATH, L"%lsLines", root);
   preferencePath(path);
-  if (!GetTempFileNameW(root, L"idl", 0, tmp))
+  if (!GetTempFileNameW(dir, L"idl", 0, tmp))
     return;
   auto f = _wfopen(tmp, L"wb");
   if (f) {
@@ -64,6 +66,13 @@ static void savePreference() {
       return;
   }
   DeleteFileW(tmp);
+}
+static void releaseLabel() {
+  if (label) {
+    label->Release();
+    label = nullptr;
+  }
+  labelDev = nullptr;
 }
 static void track() {
   char id[9]{};
@@ -84,10 +93,7 @@ static void track() {
   if (!rules.section)
     return;
   enabled = preference();
-  if (label) {
-    label->Release();
-    label = nullptr;
-  }
+  releaseLabel();
   wchar_t path[MAX_PATH];
   swprintf(path, MAX_PATH, L"%lsLines\\%hs.bin", root, rules.file);
   FILE *f = _wfopen(path, L"rb");
@@ -102,8 +108,10 @@ static void track() {
   for (int i = 0; i < actual; i++) {
     auto p = line[i];
     if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z) ||
-        !(p.limit > 0 && p.limit < 90))
+        !(p.limit > 0 && p.limit < 90)) {
+      actual = 0;
       return;
+    }
   }
   count = actual;
   swprintf(path, MAX_PATH, L"%lsLines\\%hs.bank", root, rules.file);
@@ -202,10 +210,13 @@ static void build(const D3DVIEWPORT9 &vp, bool paused) {
 }
 static void drawMenu(Dev *d, D3DVIEWPORT9 vp) {
   constexpr int W = 440, H = 64;
+  if (label && labelDev != d)
+    releaseLabel();
   if (!label) {
     if (FAILED(d->CreateTexture(W, H, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED,
                                 &label, nullptr)))
       return;
+    labelDev = d;
     BITMAPINFO info = {};
     info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
     info.bmiHeader.biWidth = W;
@@ -220,8 +231,7 @@ static void drawMenu(Dev *d, D3DVIEWPORT9 vp) {
       DeleteDC(dc);
       if (bmp)
         DeleteObject(bmp);
-      label->Release();
-      label = nullptr;
+      releaseLabel();
       return;
     }
     auto ob = SelectObject(dc, bmp);
@@ -263,8 +273,7 @@ static void drawMenu(Dev *d, D3DVIEWPORT9 vp) {
     DeleteObject(font);
     DeleteDC(dc);
     if (!locked) {
-      label->Release();
-      label = nullptr;
+      releaseLabel();
       return;
     }
   }
@@ -289,22 +298,27 @@ static void drawMenu(Dev *d, D3DVIEWPORT9 vp) {
   d->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, box, sizeof(T));
 }
 
+static bool focused() {
+  HWND fg = GetForegroundWindow();
+  DWORD pid = 0;
+  return fg && GetWindowThreadProcessId(fg, &pid) &&
+         pid == GetCurrentProcessId();
+}
 static void render(Dev *d) {
   track();
   if (!count)
     return;
   bool paused = *(int *)0x6a1cc0 == 1;
   XINPUT_STATE state = {};
-  bool pressed = paused && ((GetAsyncKeyState(VK_F6) & 0x8000) ||
-                            (XInputGetState(0, &state) == ERROR_SUCCESS &&
-                             (state.Gamepad.wButtons & XINPUT_GAMEPAD_Y)));
+  bool pressed =
+      paused && focused() &&
+      ((GetAsyncKeyState(VK_F6) & 0x8000) ||
+       (XInputGetState(0, &state) == ERROR_SUCCESS &&
+        (state.Gamepad.wButtons & XINPUT_GAMEPAD_Y)));
   if (pressed && !held) {
     enabled = !enabled;
     savePreference();
-    if (label) {
-      label->Release();
-      label = nullptr;
-    }
+    releaseLabel();
   }
   held = pressed;
   D3DVIEWPORT9 vp;
